@@ -1,0 +1,1747 @@
+---
+title: "Tarea: Estimación por el Método de Momentos"
+lang: es
+format:
+  html:
+    toc: false
+    theme: cosmo
+    code-fold: true
+    fig-width: 6
+    fig-height: 4
+    fontsize: 1.1rem
+    grid:
+      sidebar-width: 250px
+      body-width: 950px
+      margin-width: 250px
+      gutter-width: 1.5rem
+---
+
+```{=html}
+<style>
+main.content {
+text-align: justify}
+</style>
+```
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(readxl)
+library(RColorBrewer)
+```
+
+
+
+Suponiendo dada una muestra aleatoria de tamaño $n$ para cada una de las siguientes distribuciones realiza lo siguiente:
+
+a) Encuentra el estimador para $\theta$ por el método de momentos.
+
+b) Verifica si es insesgado y/o asintóticamente insesgado.
+   
+   En este inciso será de utilidad recordar la esperanza de la media muestral:
+   
+$$E(\overline{X}) = E\left(\frac{1}{n}\sum_{i=1}^n X_i\right) = \frac{1}{n}\sum_{i=1}^n E(X_i) = \frac{1}{n} n E(X) = E(X).$$
+
+
+c) Calcula la varianza del estimador.
+
+   Es conveniente recordar algunas propiedades de la varianza que se enuncian en la siguiente proposición:
+
+::: {#prp-varianza}
+
+Sean $X$ y $Y$ dos variables aleatorias con varianza finita y sea $c$ una constante, entonces:
+
+1. $Var(c)=0$.
+2. $Var(cX) = c^2 Var(X)$.
+3. $Var(X+c) = Var(X)$.
+4. $Var(X) = E(X^2) - [E(X)]^2$.
+5. $Var(X+Y) = Var(X) + Var(Y) + 2Cov(X,Y)$, donde 
+$$Cov(X,Y) = E[(X - E(X))(Y - E(Y))]$$ 
+es la covarianza entre $X$ y $Y$. Si $X$ y $Y$ son independientes, entonces $Cov(X,Y) = 0$ y por lo tanto $Var(X+Y) = Var(X) + Var(Y)$.
+
+:::
+
+Además, dado que en una muestra aleatoria consideramos variables aleatorias independientes:
+
+$$Var{\overline{X}} = Var\left(\frac{1}{n}\sum_{i=1}^n X_i\right) = \frac{1}{n^2}Var\left(\sum_{i=1}^n X_i\right) = \frac{1}{n^2}\sum_{i=1}^n Var(X_i) = \frac{1}{n^2} n Var(X) = \frac{Var(X)}{n}.$$
+
+d) Calcula el error cuadrático medio (ECM).
+
+e) Elige un valor para $\theta$ y simula una muestra aleatoria de tamaño $n=1000$. Calcula el estimador y para los ejercicios 1 al 4 (distribuciones discretas): genera una muestra aleatoria de tamaño $n=1000$ utilizando el valor estimado del parámetro y compara ambos histogramas. Para los ejercicios 5 al 8 (distribuciones continuas): compara el histograma de los valores simulados con el valor real del parámetro y la función de densidad obtenida con el valor estimado del parámetro.
+
+f) Verifica la convergencia del estimador al aumentar el tamaño cada muestra. Grafica los valores del estimador en función del tamaño de la muestra (puede ser por medio de un boxplot).
+
+::: {#exr-discreta_1}
+
+Para $0 < \theta < 4$, consideramos la función de probabilidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\theta/4 & \text{si } x = 1, \\
+1 - \theta/4 & \text{si } x = 2, \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Primero calculamos la esperanza de la variable aleatoria $X$:
+
+\begin{equation}
+E(X) = \sum_x x f(x;\theta) = (1)(\theta/4) + (2)(1-\theta/4) = \frac{\theta}{4} + 2 - \frac{\theta}{2} = 2 - \frac{\theta}{4}
+\end{equation}
+
+Igualamos la esperanza muestral a la esperanza teórica:
+
+\begin{equation}
+\overline{X} = 2 - \frac{\hat\theta}{4} \implies \hat\theta = 4(2 - \overline{X}) = 8 - 4\overline{X}
+\end{equation}
+
+## b) Insesgamiento
+
+\begin{equation}
+E(\hat\theta) = E(8 - 4\overline{X}) = 8 - 4E(\overline{X}) = 8 - 4E(X) = 8 - 4\left(2 - \frac{\theta}{4}\right) = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+\begin{equation}
+Var(\hat\theta) = Var(8 - 4\overline{X}) = (-4)^2 Var(\overline{X}) = 16\frac{Var(X)}{n}
+\end{equation}
+
+Calculamos $E(X^2)$:
+
+\begin{equation}
+E(X^2) = \sum_x x^2 f(x;\theta) = (1)^2\frac{\theta}{4} + (2)^2\left(1 - \frac{\theta}{4}\right) = 4 - \frac{3\theta}{4}
+\end{equation}
+
+Luego,
+
+\begin{equation}
+Var(X) = E(X^2) - [E(X)]^2 = 4 - \frac{3\theta}{4} - \left(2 - \frac{\theta}{4}\right)^2 = \frac{\theta}{4} - \frac{\theta^2}{16} = \frac{\theta(4-\theta)}{16}
+\end{equation}
+
+Sustituimos en la varianza del estimador:
+
+\begin{equation}
+Var(\hat\theta) = 16\cdot\frac{1}{n}\cdot\frac{\theta(4-\theta)}{16} = \frac{\theta(4-\theta)}{n}
+\end{equation}
+
+## d) ECM
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{\theta(4-\theta)}{n}
+\end{equation}
+
+## e) Simulación
+
+Elegimos el valor $\theta=3$ y simulamos una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, generamos otra muestra de tamaño $n=1000$ con el valor estimado del parámetro y comparamos ambos histogramas.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 3
+
+# Función de probabilidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x == 1, theta/4, ifelse(x == 2, 1 - theta/4, 0))
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  X <- sample(c(1, 2), size = n, replace = TRUE, prob = c(theta/4, 1 - theta/4))
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- 8 - 4 * mean(X)
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo), Tipo = "Teórico")
+
+theta_hat <- estimar_theta(df_exr$X)
+theta_est <- theta_hat
+
+df_temp <- data.frame(X = rexr(1000, theta_est), Tipo = "Estimados")
+
+df_exr <- rbind(df_exr, df_temp)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density), fill = Tipo), binwidth = 1, center = 1, color = "black", alpha = 0.7, position = "dodge")+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Muestra con el parámetro real vs. muestra con el parámetro estimado",
+       x = "X",
+       y = "Densidad")+
+  theme_bw()
+```
+
+En la simulación $\theta = 3$ y se obtuvo $\hat\theta =$ `r round(theta_hat, 3)`.
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+
+
+::: {#exr-discreta_2}
+
+Para $0 < \theta < 6/5$, consideramos la función de probabilidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\theta/2 & \text{si } x = -1, \\
+\theta/3 & \text{si } x = 0, \\
+1-5\theta/6 & \text{si } x = 1, \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Primero calculamos la esperanza de la variable aleatoria $X$:
+
+\begin{equation}
+E(X) = \sum_x x f(x;\theta) = (-1)(\theta
+/2) + (0)(\theta/3) + (1)(1-5\theta/6) = 1 - \frac{4\theta}{3}
+\end{equation}
+
+Luego, igualamos la esperanza muestral a la esperanza teórica para encontrar el estimador por el método de momentos:
+
+\begin{equation}
+\overline{X} = 1 - \frac{4\hat\theta}{3} \implies \hat\theta = \frac{3(1 - \bar{X})}{4}
+\end{equation}
+
+## b) Insesgamiento 
+
+Verificamos si es insesgado y/o asintóticamente insesgado.
+
+\begin{equation}
+E(\hat\theta) = E\left(\frac{3(1 - \overline{X})}{4}\right) = \frac{3}{4}(1 - E(\overline{X})) = \frac{3}{4}(1 - E(X)) = \frac{3}{4}\left(1 - \left(1 - \frac{4\theta}{3}\right)\right) = \theta
+\end{equation}
+
+Luego, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+
+## c) Varianza 
+
+Calculamos la varianza del estimador.
+
+\begin{equation}
+Var(\hat\theta) = Var\left(\frac{3(1 - \overline{X})}{4}\right) = \left(\frac{3}{4}\right)^2 Var(1 - \overline{X}) = \left(\frac{3}{4}\right)^2 Var(\overline{X}) = \left(\frac{3}{4}\right)^2 \frac{Var(X)}{n}
+\end{equation}
+
+Para calcular $Var(X)$ utilizamos la igualdad $Var(X) = E(X^2) - [E(X)]^2$ y para ello, inicialmente calculamos $E(X^2)$:
+
+\begin{equation}
+E(X^2) = \sum_x x^2 f(x;\theta) = (-1)^2(\theta/2) + (0)^2(\theta/3) + (1)^2(1 - 5\theta/6) = \frac{\theta}{2} + 1 - \frac{5\theta}{6} = 1 - \frac{\theta}{3}
+\end{equation}
+
+Luego, calculamos la varianza de $X$:
+
+\begin{equation}
+Var(X) = E(X^2) - [E(X)]^2 = \left(1 - \frac{\theta}{3}\right) - \left(1 - \frac{4\theta}{3}\right)^2 = \frac{-\theta^2 + 6\theta}{9}
+\end{equation}  
+
+Finalmente, sustituimos $Var(X)$ en la expresión de $Var(\hat\theta)$:
+
+\begin{equation}
+Var(\hat\theta) = \left(\frac{3}{4}\right)^2 \frac{1}{n} \frac{-\theta^2 + 6\theta}{9} = \frac{-\theta^2 + 6\theta}{16n}
+\end{equation}
+
+## d) ECM
+
+Calculamos el error cuadrático medio (ECM).
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{-\theta^2 + 6\theta}{16n}
+\end{equation}
+
+## e) Simulación
+
+Elegimos el valor $\theta=1$ y simulamos una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de probabilidad obtenida con el parámetro estimado. 
+
+
+```{r}
+# Parámetro fijo
+theta_fijo <- 1
+
+# Función de probabilidad 
+dexr <- function(x, theta){
+f_x <-ifelse(x == -1, theta/2, ifelse(x == 0, theta/3, ifelse(x == 1, 1 - 5*theta/6, 0)))
+return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  X <- sample(c(-1, 0, 1), size = n, replace = TRUE, prob = c(theta/2, theta/3, 1 - 5*theta/6))
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- (3 * (1 - mean(X))) / 4
+  return(theta_hat)
+}
+
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo), Tipo = "Teórico")
+
+theta_hat <- estimar_theta(df_exr$X)
+
+df_temp <- data.frame(X = rexr(1000, theta_hat), Tipo = "Estimados")
+
+df_exr <- rbind(df_exr, df_temp)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density), fill =Tipo), bins = 3, center = -1, color = "black", alpha = 0.7, position ="dodge")+
+  scale_fill_brewer(palette = "Set1")+
+  theme_bw()
+  
+
+
+
+
+
+```
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+
+```{r}
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = as.factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+
+```
+
+:::
+
+
+:::
+
+
+
+::: {#exr-discreta_3}
+
+Para $0 < \theta < 3/2$, consideramos la función de probabilidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\theta/3 & \text{si } x = 0, \\
+1-2\theta/3 & \text{si } x = 1, \\
+\theta/3 & \text{si } x = 2, \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Calculamos la esperanza de la variable aleatoria $X$:
+
+\begin{equation}
+E(X) = \sum_x x f(x;\theta) = (0)\frac{\theta}{3} + (1)\left(1 - \frac{2\theta}{3}\right) + (2)\frac{\theta}{3} = 1 - \frac{2\theta}{3} + \frac{2\theta}{3} = 1
+\end{equation}
+
+La esperanza **no depende de $\theta$**, por lo que al igualar $\overline{X} = 1$ no es posible despejar $\theta$. Por ello, utilizamos el segundo momento, igualando el momento teórico $E(X^2)$ con el momento muestral $\overline{X^2} = \frac{1}{n}\sum_{i=1}^n X_i^2$.
+
+\begin{equation}
+E(X^2) = \sum_x x^2 f(x;\theta) = (0)^2\frac{\theta}{3} + (1)^2\left(1 - \frac{2\theta}{3}\right) + (2)^2\frac{\theta}{3} = 1 - \frac{2\theta}{3} + \frac{4\theta}{3} = 1 + \frac{2\theta}{3}
+\end{equation}
+
+\begin{equation}
+\overline{X^2} = 1 + \frac{2\hat\theta}{3} \implies \hat\theta = \frac{3}{2}\left(\overline{X^2} - 1\right)
+\end{equation}
+
+## b) Insesgamiento
+
+La esperanza del momento muestral es $E(\overline{X^2}) = \frac{1}{n}\sum_{i=1}^n E(X_i^2) = E(X^2)$. Entonces:
+
+\begin{equation}
+E(\hat\theta) = \frac{3}{2}\left(E(\overline{X^2}) - 1\right) = \frac{3}{2}\left(E(X^2) - 1\right) = \frac{3}{2}\left(1 + \frac{2\theta}{3} - 1\right) = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+Como $\hat\theta$ es función de $\overline{X^2}$, que es el promedio de las variables independientes $X_i^2$:
+
+\begin{equation}
+Var(\hat\theta) = \left(\frac{3}{2}\right)^2 Var(\overline{X^2}) = \frac{9}{4}\frac{Var(X^2)}{n}
+\end{equation}
+
+Para $Var(X^2) = E(X^4) - [E(X^2)]^2$ necesitamos $E(X^4)$:
+
+\begin{equation}
+E(X^4) = (0)^4\frac{\theta}{3} + (1)^4\left(1 - \frac{2\theta}{3}\right) + (2)^4\frac{\theta}{3} = 1 - \frac{2\theta}{3} + \frac{16\theta}{3} = 1 + \frac{14\theta}{3}
+\end{equation}
+
+Luego,
+
+\begin{equation}
+Var(X^2) = 1 + \frac{14\theta}{3} - \left(1 + \frac{2\theta}{3}\right)^2 = \frac{10\theta}{3} - \frac{4\theta^2}{9}
+\end{equation}
+
+Sustituimos en la varianza del estimador:
+
+\begin{equation}
+Var(\hat\theta) = \frac{9}{4n}\left(\frac{10\theta}{3} - \frac{4\theta^2}{9}\right) = \frac{1}{n}\left(\frac{15\theta}{2} - \theta^2\right) = \frac{\theta(15 - 2\theta)}{2n}
+\end{equation}
+
+## d) ECM
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{\theta(15 - 2\theta)}{2n}
+\end{equation}
+
+## e) Simulación
+
+Elegimos el valor $\theta=1.2$ y simulamos una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador (con el segundo momento), generamos otra muestra de tamaño $n=1000$ con el valor estimado del parámetro y comparamos ambos histogramas.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 1.2
+
+# Función de probabilidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x == 0, theta/3, ifelse(x == 1, 1 - 2*theta/3, ifelse(x == 2, theta/3, 0)))
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  X <- sample(c(0, 1, 2), size = n, replace = TRUE, prob = c(theta/3, 1 - 2*theta/3, theta/3))
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- (3/2) * (mean(X^2) - 1)
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo), Tipo = "Teórico")
+
+theta_hat <- estimar_theta(df_exr$X)
+theta_est <- theta_hat
+
+df_temp <- data.frame(X = rexr(1000, theta_est), Tipo = "Estimados")
+
+df_exr <- rbind(df_exr, df_temp)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density), fill = Tipo), binwidth = 1, center = 0, color = "black", alpha = 0.7, position = "dodge")+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Muestra con el parámetro real vs. muestra con el parámetro estimado",
+       x = "X",
+       y = "Densidad")+
+  theme_bw()
+```
+
+En la simulación $\theta = 1.2$ y se obtuvo $\hat\theta =$ `r round(theta_hat, 3)`.
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+
+
+::: {#exr-discreta_4}
+
+Para $\theta \in \mathbb{N}$, consideramos la función de probabilidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\frac{2x}{\theta(\theta+1)} & \text{si } x = 1, 2, \ldots, \theta, \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Calculamos la esperanza de $X$, usando $\sum_{x=1}^{\theta} x^2 = \frac{\theta(\theta+1)(2\theta+1)}{6}$:
+
+\begin{equation}
+E(X) = \sum_{x=1}^{\theta} x\,\frac{2x}{\theta(\theta+1)} = \frac{2}{\theta(\theta+1)}\sum_{x=1}^{\theta} x^2 = \frac{2}{\theta(\theta+1)}\cdot\frac{\theta(\theta+1)(2\theta+1)}{6} = \frac{2\theta+1}{3}
+\end{equation}
+
+Igualamos la esperanza muestral a la teórica:
+
+\begin{equation}
+\overline{X} = \frac{2\hat\theta + 1}{3} \implies \hat\theta = \frac{3\overline{X} - 1}{2}
+\end{equation}
+
+## b) Insesgamiento
+
+\begin{equation}
+E(\hat\theta) = E\left(\frac{3\overline{X} - 1}{2}\right) = \frac{3E(X) - 1}{2} = \frac{3\left(\frac{2\theta+1}{3}\right) - 1}{2} = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+\begin{equation}
+Var(\hat\theta) = Var\left(\frac{3\overline{X} - 1}{2}\right) = \left(\frac{3}{2}\right)^2 Var(\overline{X}) = \frac{9}{4}\frac{Var(X)}{n}
+\end{equation}
+
+Calculamos $E(X^2)$, usando $\sum_{x=1}^{\theta} x^3 = \left[\frac{\theta(\theta+1)}{2}\right]^2$:
+
+\begin{equation}
+E(X^2) = \sum_{x=1}^{\theta} x^2\,\frac{2x}{\theta(\theta+1)} = \frac{2}{\theta(\theta+1)}\cdot\frac{\theta^2(\theta+1)^2}{4} = \frac{\theta(\theta+1)}{2}
+\end{equation}
+
+Luego,
+
+\begin{equation}
+Var(X) = \frac{\theta(\theta+1)}{2} - \left(\frac{2\theta+1}{3}\right)^2 = \frac{9\theta^2 + 9\theta - 2(4\theta^2 + 4\theta + 1)}{18} = \frac{\theta^2 + \theta - 2}{18} = \frac{(\theta+2)(\theta-1)}{18}
+\end{equation}
+
+Sustituimos en la varianza del estimador:
+
+\begin{equation}
+Var(\hat\theta) = \frac{9}{4n}\cdot\frac{(\theta+2)(\theta-1)}{18} = \frac{(\theta+2)(\theta-1)}{8n}
+\end{equation}
+
+## d) ECM
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{(\theta+2)(\theta-1)}{8n}
+\end{equation}
+
+## e) Simulación
+
+Elegimos el valor $\theta=10$ y simulamos una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador. Como en esta distribución $\theta\in\mathbb{N}$ y el valor estimado en general no es entero, para generar la segunda muestra de tamaño $n=1000$ utilizamos el entero más cercano a $\hat\theta$ y comparamos ambos histogramas.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 10
+
+# Función de probabilidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x %in% 1:theta, 2*x/(theta*(theta + 1)), 0)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  X <- sample(1:theta, size = n, replace = TRUE, prob = 2*(1:theta)/(theta*(theta + 1)))
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- (3 * mean(X) - 1) / 2
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo), Tipo = "Teórico")
+
+theta_hat <- estimar_theta(df_exr$X)
+# theta debe ser entero positivo: redondeamos el valor estimado para generar la muestra
+theta_est <- round(theta_hat)
+
+df_temp <- data.frame(X = rexr(1000, theta_est), Tipo = "Estimados")
+
+df_exr <- rbind(df_exr, df_temp)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density), fill = Tipo), binwidth = 1, center = 1, color = "black", alpha = 0.7, position = "dodge")+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Muestra con el parámetro real vs. muestra con el parámetro estimado",
+       x = "X",
+       y = "Densidad")+
+  theme_bw()
+```
+
+En la simulación $\theta = 10$ y se obtuvo $\hat\theta =$ `r round(theta_hat, 3)`.
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+Para poder generar las muestras aleatorias de las distribuciones continuas de los siguientes ejercicios, es necesario enunciar el siguiente teorema:
+
+::: {#thm-inversion}
+
+Si $X$ es una variable aleatoria continua con función de distribución acumulada $F_X(x)$, entonces la variable aleatoria $U = F_X(X)$ tiene una distribución uniforme en el intervalo $(0,1)$. Además, si $U \sim unif(0,1)$, entonces la variable aleatoria $X = F_X^{-1}(U)$ tiene la misma distribución que $X$. 
+
+:::
+
+Para poder aplicar el teorema de inversión, es necesario encontrar la función de distribución acumulada y su inversa. Para que esto último sea posible, es necesario que la función de distribución acumulada sea estrictamente creciente.
+
+
+::: {#exr-continua_1}
+
+Para $\theta >0$, consideramos la función de densidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\frac{2x}{\theta^2} & \text{si } 0\leq x \leq \theta \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Primero calculamos la esperanza de la variable aleatoria $X$:
+
+\begin{eqnarray}
+E(X) & = & \int_{-\infty}^{\infty} x f(x;\theta) dx \\
+     & = & \int_0^{\theta} x \frac{2x}{\theta^2} dx \\
+     & = & \frac{2}{\theta^2} \int_0^{\theta} x^2 dx \\
+     & = & \frac{2}{\theta^2} \left[\frac{x^3}{3}\right]_0^{\theta} \\
+     & = & \frac{2\theta}{3}
+\end{eqnarray}
+
+Ahora igualamos la esperanza muestral a la esperanza teórica para encontrar el estimador por el método de momentos:
+
+\begin{equation}
+\overline{X} = \frac{2\hat\theta}{3} \implies \hat\theta = \frac{3\overline{X}}{2}
+\end{equation}
+
+## b) Insesgamiento
+
+Verificamos si es insesgado y/o asintóticamente insesgado.
+
+\begin{equation}
+E(\hat\theta) = E\left(\frac{3\overline{X}}{2}\right) = \frac{3}{2}E(\overline{X}) = \frac{3}{2}E(X) = \frac{3}{2}\left(\frac{2\theta}{3}\right) = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+Calculamos la varianza del estimador.
+
+\begin{equation}
+Var(\hat\theta) = Var\left(\frac{3\overline{X}}{2}\right) = \left(\frac{3}{2}\right)^2 Var(\overline{X}) = \left(\frac{3}{2}\right)^2 \frac{Var(X)}{n}
+\end{equation}
+
+Para calcular $Var(X)$ utilizamos la igualdad $Var(X) = E(X^2) - [E(X)]^2$ y para ello, inicialmente calculamos $E(X^2)$:
+
+\begin{eqnarray}
+E(X^2) & = & \int_{-\infty}^{\infty} x^2 f(x;\theta) dx \\
+       & = & \int_0^{\theta} x^2 \frac{2x}{\theta^2} dx \\
+       & = & \frac{2}{\theta^2} \int_0^{\theta} x^3 dx \\
+       & = & \frac{2}{\theta^2} \left[\frac{x^4}{4}\right]_0^{\theta} \\
+       & = & \frac{\theta^2}{2}
+\end{eqnarray}
+
+Luego, calculamos la varianza de $X$:
+
+\begin{equation}
+Var(X) = E(X^2) - [E(X)]^2 = \frac{\theta^2}{2} - \left(\frac{2\theta}{3}\right)^2 = \frac{\theta^2}{18}
+\end{equation}
+
+
+Finalmente, sustituimos $Var(X)$ en la expresión de $Var(\hat\theta)$:
+
+\begin{equation}
+Var(\hat\theta) = \left(\frac{3}{2}\right)^2 \frac{1}{n}\frac{\theta^2}{18} = \frac{\theta^2}{8n}
+\end{equation}
+
+## d) ECM
+
+Calculamos el error cuadrático medio (ECM).
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{\theta^2}{8n}
+\end{equation}
+
+
+## e) Simulación
+
+Se elige un valor de $\theta = 5$ y se simula una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de densidad obtenida con el parámetro estimado.
+
+En este caso hay que calcular la función de distribución (CDF o probabilidad acumulada)
+
+\begin{eqnarray}
+F_X(x;\theta) & = & \int_{-\infty}^{x} f(t;\theta) dt \\
+              & = & \int_0^{x} \frac{2t}{\theta^2} dt \\
+              & = & \frac{2}{\theta^2} \left[\frac{t^2}{2}\right]_0^{x} \\
+              & = & \frac{x^2}{\theta^2}, \quad 0 \leq x \leq \theta
+\end{eqnarray}
+
+Observamos que $F_X(x;\theta)$ es estrictamente creciente en el intervalo $(0, \theta)$ y por lo tanto, podemos encontrar su inversa, igualando $U=F_X(x,\theta)$ donde $U \sim unif(0,1)$, tenemos
+
+\begin{equation}
+U = \frac{x^2}{\theta^2} \implies x = \theta \sqrt{U}
+\end{equation}
+
+Luego, la variable aleatoria $X=F_X^{-1}(U)=\theta \sqrt{U}$ tiene la misma distribución que $X$.
+
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+
+theta_fijo <- 5
+
+# Función de densidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x >= 0 & x <= theta, (2*x)/(theta^2), 0)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  U <- runif(n)
+  X <- theta * sqrt(U)
+  return(X)
+}
+
+
+# Función para estimar theta
+
+estimar_theta <- function(X){
+  theta_hat <- (3 * mean(X)) / 2
+  return(theta_hat)
+}
+
+
+df_exr <- data.frame(X = rexr(5000, theta_fijo))
+theta_hat <- estimar_theta(df_exr$X)
+
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth =0.25, color = "black", fill = "coral3", alpha = 0.7, boundary=0)+
+  stat_function(fun = dexr, args = list(theta = theta_hat), color = "blue", linewidth = 1, xlim = c(0, theta_hat))+
+  annotate("text", x = 4, y = 0.15, label = paste("θ =", round(theta_hat,3)), color = "blue", size = 5)+
+  labs(title = "Histograma de datos y función de densidad estimada",
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+
+
+
+
+
+```
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra con $n= 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N=500$ valores
+
+
+
+```{r}
+#| fig-align: "center"
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n )
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+
+```
+
+
+
+:::
+
+
+:::
+
+
+
+::: {#exr-continua_2}
+
+Para $\theta \in \mathbb{R}$, consideramos la función de densidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+e^{-(x-\theta)} & \text{si } \theta \leq x < \infty \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+\begin{eqnarray}
+E(X) & = & \int_{\theta}^{\infty} x\, e^{-(x-\theta)} dx
+\end{eqnarray}
+
+Con el cambio de variable $u = x - \theta$ ($x = u + \theta$, $dx = du$):
+
+\begin{eqnarray}
+E(X) & = & \int_{0}^{\infty} (u + \theta)\, e^{-u} du \\
+     & = & \int_{0}^{\infty} u\, e^{-u} du + \theta\int_{0}^{\infty} e^{-u} du \\
+     & = & 1 + \theta
+\end{eqnarray}
+
+Igualamos la esperanza muestral a la teórica:
+
+\begin{equation}
+\overline{X} = 1 + \hat\theta \implies \hat\theta = \overline{X} - 1
+\end{equation}
+
+## b) Insesgamiento
+
+\begin{equation}
+E(\hat\theta) = E(\overline{X} - 1) = E(X) - 1 = (1 + \theta) - 1 = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+\begin{equation}
+Var(\hat\theta) = Var(\overline{X} - 1) = Var(\overline{X}) = \frac{Var(X)}{n}
+\end{equation}
+
+Calculamos $E(X^2)$ con el mismo cambio de variable $u = x-\theta$:
+
+\begin{eqnarray}
+E(X^2) & = & \int_{0}^{\infty} (u + \theta)^2 e^{-u} du \\
+       & = & \int_{0}^{\infty} u^2 e^{-u} du + 2\theta\int_{0}^{\infty} u\, e^{-u} du + \theta^2\int_{0}^{\infty} e^{-u} du \\
+       & = & 2 + 2\theta + \theta^2
+\end{eqnarray}
+
+Luego,
+
+\begin{equation}
+Var(X) = E(X^2) - [E(X)]^2 = 2 + 2\theta + \theta^2 - (1+\theta)^2 = 1
+\end{equation}
+
+Por lo tanto,
+
+\begin{equation}
+Var(\hat\theta) = \frac{1}{n}
+\end{equation}
+
+## d) ECM
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{1}{n}
+\end{equation}
+
+## e) Simulación
+
+Se elige $\theta = 2$ y se simula una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de densidad con el valor real del parámetro y con la obtenida con el valor estimado.
+
+Para simular utilizamos el teorema de inversión. Primero calculamos la función de distribución (CDF):
+
+\begin{eqnarray}
+F_X(x;\theta) & = & \int_{\theta}^{x} e^{-(t-\theta)} dt \\
+              & = & \left[-e^{-(t-\theta)}\right]_{\theta}^{x} \\
+              & = & 1 - e^{-(x-\theta)}, \quad x \geq \theta
+\end{eqnarray}
+
+$F_X(x;\theta)$ es estrictamente creciente en $[\theta, \infty)$, por lo que podemos encontrar su inversa, igualando $U=F_X(x;\theta)$ donde $U \sim unif(0,1)$:
+
+\begin{equation}
+U = 1 - e^{-(x-\theta)} \implies x = \theta - \ln(1-U)
+\end{equation}
+
+Luego, la variable aleatoria $X=F_X^{-1}(U)=\theta - \ln(1-U)$ tiene la misma distribución que $X$.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 2
+
+# Función de densidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x >= theta, exp(-(x - theta)), 0)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  U <- runif(n)
+  X <- theta - log(1 - U)
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- mean(X) - 1
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo))
+theta_hat <- estimar_theta(df_exr$X)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth = 0.25, boundary = theta_fijo, color = "black", fill = "coral3", alpha = 0.7)+
+  stat_function(aes(color = "θ real"), fun = dexr, args = list(theta = theta_fijo), linewidth = 1, linetype = "dashed", xlim = c(theta_fijo, theta_fijo + 6), n = 500)+
+  stat_function(aes(color = "θ estimado"), fun = dexr, args = list(theta = theta_hat), linewidth = 1, xlim = c(theta_hat, theta_fijo + 6), n = 500)+
+  scale_color_manual(values = c("θ real" = "red", "θ estimado" = "blue"))+
+  labs(title = "Histograma de datos y función de densidad",
+       subtitle = paste("θ real =", theta_fijo, "   θ estimado =", round(theta_hat, 3)),
+       x = "Valores",
+       y = "Densidad",
+       color = "")+
+  theme_minimal()
+```
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+
+
+::: {#exr-continua_3}
+
+Para $\theta >0$, consideramos la función de densidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\theta x^{\theta-1} & \text{si } 0< x < 1 \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+\begin{eqnarray}
+E(X) & = & \int_0^1 x\,\theta x^{\theta-1} dx \\
+     & = & \theta\int_0^1 x^{\theta} dx \\
+     & = & \theta\left[\frac{x^{\theta+1}}{\theta+1}\right]_0^1 \\
+     & = & \frac{\theta}{\theta+1}
+\end{eqnarray}
+
+Igualamos la esperanza muestral a la teórica y despejamos:
+
+\begin{equation}
+\overline{X} = \frac{\hat\theta}{\hat\theta+1} \implies \overline{X}\hat\theta + \overline{X} = \hat\theta \implies \hat\theta = \frac{\overline{X}}{1-\overline{X}}
+\end{equation}
+
+## b) Insesgamiento
+
+El estimador es una función **no lineal** de $\overline{X}$, $\hat\theta = g(\overline{X})$ con $g(x) = \frac{x}{1-x}$, por lo que no podemos pasar la esperanza dentro de la función como en los ejercicios anteriores: en general $E(g(\overline{X})) \neq g(E(\overline{X}))$.
+
+La función $g$ es estrictamente convexa en $(0,1)$, pues $g''(x) = \frac{2}{(1-x)^3} > 0$. Por la desigualdad de Jensen, como $\overline{X}$ no es constante:
+
+\begin{equation}
+E(\hat\theta) = E\left(g(\overline{X})\right) > g\left(E(\overline{X})\right) = g\left(\frac{\theta}{\theta+1}\right) = \frac{\frac{\theta}{\theta+1}}{1 - \frac{\theta}{\theta+1}} = \theta
+\end{equation}
+
+Entonces, el estimador **es sesgado** (sobreestima a $\theta$). Para ver qué pasa cuando $n$ crece, usamos el desarrollo de Taylor de $g$ alrededor de $\mu = E(X) = \frac{\theta}{\theta+1}$, con $g'(\mu) = (\theta+1)^2$ y $g''(\mu) = 2(\theta+1)^3$:
+
+\begin{equation}
+g(\overline{X}) \approx g(\mu) + g'(\mu)(\overline{X}-\mu) + \frac{g''(\mu)}{2}(\overline{X}-\mu)^2
+\end{equation}
+
+Tomando esperanza, y como $E(\overline{X}-\mu) = 0$ y $E(\overline{X}-\mu)^2 = Var(\overline{X}) = \frac{Var(X)}{n}$, el sesgo es aproximadamente:
+
+\begin{equation}
+E(\hat\theta) - \theta \approx \frac{g''(\mu)}{2}\frac{Var(X)}{n} = (\theta+1)^3\cdot\frac{1}{n}\cdot\frac{\theta}{(\theta+2)(\theta+1)^2} = \frac{\theta(\theta+1)}{(\theta+2)\,n}
+\end{equation}
+
+donde se usó el valor de $Var(X)$ que se calcula en el inciso c). Como este sesgo tiende a $0$ cuando $n\to\infty$, el estimador es **asintóticamente insesgado**.
+
+## c) Varianza
+
+Al ser $\hat\theta$ una función no lineal de $\overline{X}$, su varianza exacta no tiene una expresión sencilla; usamos la aproximación de primer orden del desarrollo de Taylor anterior, $\hat\theta \approx g(\mu) + g'(\mu)(\overline{X}-\mu)$:
+
+\begin{equation}
+Var(\hat\theta) \approx \left[g'(\mu)\right]^2 Var(\overline{X}) = (\theta+1)^4\frac{Var(X)}{n}
+\end{equation}
+
+Calculamos $E(X^2)$:
+
+\begin{equation}
+E(X^2) = \int_0^1 x^2\,\theta x^{\theta-1} dx = \theta\int_0^1 x^{\theta+1} dx = \frac{\theta}{\theta+2}
+\end{equation}
+
+Luego,
+
+\begin{equation}
+Var(X) = \frac{\theta}{\theta+2} - \left(\frac{\theta}{\theta+1}\right)^2 = \frac{\theta(\theta+1)^2 - \theta^2(\theta+2)}{(\theta+2)(\theta+1)^2} = \frac{\theta}{(\theta+2)(\theta+1)^2}
+\end{equation}
+
+Sustituimos:
+
+\begin{equation}
+Var(\hat\theta) \approx (\theta+1)^4\cdot\frac{1}{n}\cdot\frac{\theta}{(\theta+2)(\theta+1)^2} = \frac{\theta(\theta+1)^2}{(\theta+2)\,n}
+\end{equation}
+
+Verificamos numéricamente las aproximaciones del sesgo y de la varianza con $\theta=2.5$, $n=50$ y 10,000 muestras simuladas:
+
+```{r}
+theta <- 2.5
+n <- 50
+
+est <- replicate(10000, {
+  x <- runif(n)^(1/theta)
+  xb <- mean(x)
+  xb/(1 - xb)
+})
+
+data.frame(
+  Medida = c("Sesgo", "Varianza"),
+  Simulado = c(mean(est) - theta, var(est)),
+  Aproximado = c(theta*(theta+1)/((theta+2)*n), theta*(theta+1)^2/((theta+2)*n))
+) %>%
+  kable(digits = 4)
+```
+
+Los valores simulados y los aproximados son cercanos, y la aproximación mejora al aumentar $n$.
+
+## d) ECM
+
+El error cuadrático medio es $ECM(\hat\theta) = Var(\hat\theta) + [\text{Sesgo}(\hat\theta)]^2$. Como el sesgo es del orden de $1/n$, su cuadrado es del orden de $1/n^2$ y es despreciable frente a la varianza cuando $n$ es grande:
+
+\begin{equation}
+ECM(\hat\theta) \approx \frac{\theta(\theta+1)^2}{(\theta+2)\,n} + \left[\frac{\theta(\theta+1)}{(\theta+2)\,n}\right]^2 \approx \frac{\theta(\theta+1)^2}{(\theta+2)\,n}
+\end{equation}
+
+El ECM tiende a $0$ cuando $n \to \infty$.
+
+## e) Simulación
+
+Se elige $\theta = 2.5$ y se simula una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de densidad con el valor real del parámetro y con la obtenida con el valor estimado.
+
+Para simular utilizamos el teorema de inversión. Primero calculamos la función de distribución (CDF):
+
+\begin{eqnarray}
+F_X(x;\theta) & = & \int_0^{x} \theta t^{\theta-1} dt \\
+              & = & \left[t^{\theta}\right]_0^{x} \\
+              & = & x^{\theta}, \quad 0 < x < 1
+\end{eqnarray}
+
+$F_X(x;\theta)$ es estrictamente creciente en $(0, 1)$, por lo que podemos encontrar su inversa, igualando $U=F_X(x;\theta)$ donde $U \sim unif(0,1)$:
+
+\begin{equation}
+U = x^{\theta} \implies x = U^{1/\theta}
+\end{equation}
+
+Luego, la variable aleatoria $X=F_X^{-1}(U)=U^{1/\theta}$ tiene la misma distribución que $X$.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 2.5
+
+# Función de densidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x > 0 & x < 1, theta * x^(theta - 1), 0)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  U <- runif(n)
+  X <- U^(1/theta)
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- mean(X) / (1 - mean(X))
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo))
+theta_hat <- estimar_theta(df_exr$X)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth = 0.05, boundary = 0, color = "black", fill = "coral3", alpha = 0.7)+
+  stat_function(aes(color = "θ real"), fun = dexr, args = list(theta = theta_fijo), linewidth = 1, linetype = "dashed", xlim = c(0, 1), n = 500)+
+  stat_function(aes(color = "θ estimado"), fun = dexr, args = list(theta = theta_hat), linewidth = 1, xlim = c(0, 1), n = 500)+
+  scale_color_manual(values = c("θ real" = "red", "θ estimado" = "blue"))+
+  labs(title = "Histograma de datos y función de densidad",
+       subtitle = paste("θ real =", theta_fijo, "   θ estimado =", round(theta_hat, 3)),
+       x = "Valores",
+       y = "Densidad",
+       color = "")+
+  theme_minimal()
+```
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+
+::: {#exr-continua_4}
+
+Para $\theta >0$, consideramos la función de densidad:
+
+\begin{equation}
+f(x;\theta) = \begin{cases}
+\frac{2(\theta-x)}{\theta^2} & \text{si } 0 < x < \theta \\
+0 & \text{en otro caso.}
+\end{cases}
+\end{equation}
+
+
+
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+\begin{eqnarray}
+E(X) & = & \int_0^{\theta} x\,\frac{2(\theta-x)}{\theta^2} dx \\
+     & = & \frac{2}{\theta^2}\int_0^{\theta} (\theta x - x^2) dx \\
+     & = & \frac{2}{\theta^2}\left[\frac{\theta x^2}{2} - \frac{x^3}{3}\right]_0^{\theta} \\
+     & = & \frac{2}{\theta^2}\left(\frac{\theta^3}{2} - \frac{\theta^3}{3}\right) \\
+     & = & \frac{\theta}{3}
+\end{eqnarray}
+
+Igualamos la esperanza muestral a la teórica:
+
+\begin{equation}
+\overline{X} = \frac{\hat\theta}{3} \implies \hat\theta = 3\overline{X}
+\end{equation}
+
+## b) Insesgamiento
+
+\begin{equation}
+E(\hat\theta) = E(3\overline{X}) = 3E(X) = 3\cdot\frac{\theta}{3} = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+\begin{equation}
+Var(\hat\theta) = Var(3\overline{X}) = 9\,Var(\overline{X}) = 9\,\frac{Var(X)}{n}
+\end{equation}
+
+Calculamos $E(X^2)$:
+
+\begin{eqnarray}
+E(X^2) & = & \int_0^{\theta} x^2\,\frac{2(\theta-x)}{\theta^2} dx \\
+       & = & \frac{2}{\theta^2}\left[\frac{\theta x^3}{3} - \frac{x^4}{4}\right]_0^{\theta} \\
+       & = & \frac{2}{\theta^2}\left(\frac{\theta^4}{3} - \frac{\theta^4}{4}\right) \\
+       & = & \frac{\theta^2}{6}
+\end{eqnarray}
+
+Luego,
+
+\begin{equation}
+Var(X) = \frac{\theta^2}{6} - \left(\frac{\theta}{3}\right)^2 = \frac{\theta^2}{18}
+\end{equation}
+
+Sustituimos:
+
+\begin{equation}
+Var(\hat\theta) = \frac{9}{n}\cdot\frac{\theta^2}{18} = \frac{\theta^2}{2n}
+\end{equation}
+
+## d) ECM
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{\theta^2}{2n}
+\end{equation}
+
+## e) Simulación
+
+Se elige $\theta = 5$ y se simula una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de densidad con el valor real del parámetro y con la obtenida con el valor estimado.
+
+Para simular utilizamos el teorema de inversión. Primero calculamos la función de distribución (CDF):
+
+\begin{eqnarray}
+F_X(x;\theta) & = & \int_0^{x} \frac{2(\theta-t)}{\theta^2} dt \\
+              & = & \frac{2}{\theta^2}\left[\theta t - \frac{t^2}{2}\right]_0^{x} \\
+              & = & \frac{2\theta x - x^2}{\theta^2} = 1 - \left(1 - \frac{x}{\theta}\right)^2, \quad 0 < x < \theta
+\end{eqnarray}
+
+$F_X(x;\theta)$ es estrictamente creciente en $(0, \theta)$, por lo que podemos encontrar su inversa, igualando $U=F_X(x;\theta)$ donde $U \sim unif(0,1)$:
+
+\begin{equation}
+U = 1 - \left(1 - \frac{x}{\theta}\right)^2 \implies \left(1 - \frac{x}{\theta}\right)^2 = 1 - U \implies x = \theta\left(1 - \sqrt{1-U}\right)
+\end{equation}
+
+Luego, la variable aleatoria $X=F_X^{-1}(U)=\theta\left(1 - \sqrt{1-U}\right)$ tiene la misma distribución que $X$.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+theta_fijo <- 5
+
+# Función de densidad
+dexr <- function(x, theta){
+  f_x <- ifelse(x > 0 & x < theta, 2*(theta - x)/theta^2, 0)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  U <- runif(n)
+  X <- theta * (1 - sqrt(1 - U))
+  return(X)
+}
+
+# Función para estimar theta
+estimar_theta <- function(X){
+  theta_hat <- 3 * mean(X)
+  return(theta_hat)
+}
+
+df_exr <- data.frame(X = rexr(1000, theta_fijo))
+theta_hat <- estimar_theta(df_exr$X)
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth = 0.25, boundary = 0, color = "black", fill = "coral3", alpha = 0.7)+
+  stat_function(aes(color = "θ real"), fun = dexr, args = list(theta = theta_fijo), linewidth = 1, linetype = "dashed", xlim = c(0, theta_fijo), n = 500)+
+  stat_function(aes(color = "θ estimado"), fun = dexr, args = list(theta = theta_hat), linewidth = 1, xlim = c(0, theta_hat), n = 500)+
+  scale_color_manual(values = c("θ real" = "red", "θ estimado" = "blue"))+
+  labs(title = "Histograma de datos y función de densidad",
+       subtitle = paste("θ real =", theta_fijo, "   θ estimado =", round(theta_hat, 3)),
+       x = "Valores",
+       y = "Densidad",
+       color = "")+
+  theme_minimal()
+```
+
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño de cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra para $n = 10, 50, 100, 500, 1000$. Para cada $n$ se generan $N = 500$ valores.
+
+```{r}
+#| fig-align: center
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n)
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "red", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+```
+
+Conforme aumenta $n$, las cajas se concentran cada vez más alrededor del valor real $\theta$ (línea roja): la dispersión del estimador disminuye, lo que es consistente con que su varianza tiende a cero cuando $n \to \infty$.
+
+
+:::
+
+:::
+
+
+Los siguientes ejercicios requieren el uso de datos contenidos en el archivo `Tarea_momentos.xlsx`. 
+
+```{r}
+datos <- read_xlsx("./Tarea_momentos.xlsx")
+```
+
+
+
+
+
+::: {#exr-valores_1}
+
+Las observaciones de la columna `Geometrica` provienen de una distribución geométrica con parámetro $\theta$. Calcula la estimación de $\theta$ por el método de momentos, compara la distribución obtenida con el histograma de los datos y brinda tus conclusiones.
+
+
+
+Para una variable aleatoria $X\sim geom(p)$ con función de probabilidad $f(x)=p(1-p)^x$, $x=0,1,2,\ldots$ (la definición vista en el tema de la distribución geométrica, con $x$ el número de fracasos antes del primer éxito) se tiene:
+
+\begin{equation}
+E(X) = \frac{1-p}{p}
+\end{equation}
+
+Igualamos la esperanza muestral a la teórica y despejamos el parámetro, que aquí es $\theta = p$:
+
+\begin{equation}
+\overline{X} = \frac{1-\hat\theta}{\hat\theta} \implies \overline{X}\hat\theta = 1 - \hat\theta \implies \hat\theta = \frac{1}{1+\overline{X}}
+\end{equation}
+
+A continuación se muestra el valor estimado y el histograma de los datos con la función de probabilidad calculada con el valor estimado (puntos azules).
+
+```{r}
+#| fig-align: center
+
+theta_hat <- 1/(1 + mean(datos$Geometrica))
+theta_hat
+
+x_vals <- 0:max(datos$Geometrica)
+df_teorico <- data.frame(x = x_vals, f = dgeom(x_vals, prob = theta_hat))
+
+ggplot(datos)+
+  geom_histogram(aes(Geometrica, y = after_stat(density)), binwidth = 1, center = 0, color = "black", fill = "coral3", alpha = 0.7)+
+  geom_line(data = df_teorico, aes(x = x, y = f), color = "blue", linewidth = 0.5)+
+  geom_point(data = df_teorico, aes(x = x, y = f), color = "blue", size = 2)+
+  labs(title = "Histograma de datos y función de probabilidad estimada",
+       subtitle = paste("θ estimado =", round(theta_hat, 4)),
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+```
+
+**Conclusiones.** La media de los datos es $\overline{x}=2.94$, por lo que $\hat\theta = 1/(1+2.94) \approx 0.2538$. La función de probabilidad con este valor sigue muy de cerca las alturas de las barras del histograma: la probabilidad es máxima en $x=0$ (cerca de $0.25$) y decrece de forma geométrica, con una cola derecha larga (hay valores hasta $25$). Por lo tanto, el método de momentos da una estimación adecuada y los datos son consistentes con una distribución geométrica con $\theta\approx 0.25$.
+
+:::
+
+
+::: {#exr-valores_2}
+
+Las observaciones de la columna `Exp` provienen de una distribución exponencial con parámetro $\theta$. Calcula la estimación de $\theta$ por el método de momentos, compara la distribución obtenida con el histograma de los datos y brinda tus conclusiones.
+
+
+Para una variable aleatoria $X\sim exp(\lambda)$ el estimador por el método de momentos para el único parámetro es 
+
+\begin{equation}
+\hat{\lambda} = \frac{1}{\overline{X}}
+\end{equation}
+
+A partir los datos proporcionados en el archivo, a continuación se muestra el valor estimado y el respectivo histograma con la función de densidad tomando en cuenta la estimación.
+
+
+```{r}
+lambda_hat <- 1/mean(datos$Exp)
+lambda_hat
+
+ggplot(datos)+
+  geom_histogram(aes(Exp, y = after_stat(density)), bins = 50, color = "black", fill = "coral3", alpha = 0.7, boundary=0)+
+  stat_function(fun = dexp, args = list(rate = lambda_hat), color = "blue", linewidth = 1)+
+  annotate("text", x = 0.75, y = 2, label = paste("λ =", round(lambda_hat, 3)), color = "blue", size = 5)+
+  labs(title = "Histograma de datos y función de densidad estimada",
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+
+
+```
+
+
+
+:::
+
+
+::: {#exr-valores_3}
+
+Las observaciones de la columna `Normal` provienen de una distribución normal con parámetros $\mu$ y $\sigma^2$. Calcula la estimación de $\mu$ y $\sigma^2$ por el método de momentos, compara la distribución obtenida con el histograma de los datos y brinda tus conclusiones.
+
+
+
+Para una variable aleatoria $X\sim N(\mu,\sigma^2)$ se tiene $E(X)=\mu$ y $E(X^2)=\sigma^2+\mu^2$. Como hay dos parámetros, igualamos los dos primeros momentos teóricos con los muestrales:
+
+\begin{eqnarray}
+\overline{X} & = & \hat\mu \\
+\frac{1}{n}\sum_{i=1}^n X_i^2 & = & \hat\sigma^2 + \hat\mu^2
+\end{eqnarray}
+
+De la primera ecuación $\hat\mu = \overline{X}$ y de la segunda:
+
+\begin{equation}
+\hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n X_i^2 - \overline{X}^2 = \frac{1}{n}\sum_{i=1}^n (X_i - \overline{X})^2
+\end{equation}
+
+A continuación se muestran los valores estimados y el histograma de los datos con la función de densidad calculada con los valores estimados.
+
+```{r}
+#| fig-align: center
+
+mu_hat <- mean(datos$Normal)
+sigma2_hat <- mean(datos$Normal^2) - mu_hat^2
+
+c(mu = mu_hat, sigma2 = sigma2_hat)
+
+ggplot(datos)+
+  geom_histogram(aes(Normal, y = after_stat(density)), bins = 30, color = "black", fill = "coral3", alpha = 0.7)+
+  stat_function(fun = dnorm, args = list(mean = mu_hat, sd = sqrt(sigma2_hat)), color = "blue", linewidth = 1)+
+  labs(title = "Histograma de datos y función de densidad estimada",
+       subtitle = paste("μ =", round(mu_hat, 3), "   σ² =", round(sigma2_hat, 3)),
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+```
+
+**Conclusiones.** Se obtiene $\hat\mu \approx 8.024$ y $\hat\sigma^2 \approx 4.011$ (desviación estándar $\approx 2.003$). La curva normal con estos parámetros se ajusta bien al histograma: es simétrica, está centrada alrededor de $8$ y reproduce la forma de campana de los datos. Los resultados sugieren que los datos provienen de una normal con $\mu\approx 8$ y $\sigma^2\approx 4$.
+
+:::
+
+
+::: {#exr-valores_4}
+
+Las observaciones de la columna `Gamma` provienen de una distribución gamma con parámetros $\gamma$ y $\lambda$. Calcula la estimación de $\gamma$ y $\lambda$ por el método de momentos, compara la distribución obtenida con el histograma de los datos y brinda tus conclusiones.
+
+
+
+Para una variable aleatoria $X\sim gamma(\gamma,\lambda)$, con $\gamma$ el parámetro de forma y $\lambda$ el parámetro de tasa (en las notas del curso se denota $\alpha$ al de forma), se tiene:
+
+\begin{equation}
+E(X) = \frac{\gamma}{\lambda}, \qquad Var(X) = \frac{\gamma}{\lambda^2}, \qquad E(X^2) = Var(X) + [E(X)]^2 = \frac{\gamma}{\lambda^2} + \frac{\gamma^2}{\lambda^2}
+\end{equation}
+
+Como hay dos parámetros, igualamos los dos primeros momentos teóricos con los muestrales:
+
+\begin{eqnarray}
+\overline{X} & = & \frac{\hat\gamma}{\hat\lambda} \\
+\frac{1}{n}\sum_{i=1}^n X_i^2 & = & \frac{\hat\gamma}{\hat\lambda^2} + \frac{\hat\gamma^2}{\hat\lambda^2}
+\end{eqnarray}
+
+Restando a la segunda ecuación el cuadrado de la primera:
+
+\begin{equation}
+\frac{1}{n}\sum_{i=1}^n X_i^2 - \overline{X}^2 = \frac{\hat\gamma}{\hat\lambda^2}
+\end{equation}
+
+Denotamos $\hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n X_i^2 - \overline{X}^2$. Dividiendo la primera ecuación entre esta última se obtiene $\hat\lambda$, y sustituyendo en la primera $\hat\gamma$:
+
+\begin{equation}
+\hat\lambda = \frac{\overline{X}}{\hat\sigma^2}, \qquad \hat\gamma = \hat\lambda\,\overline{X} = \frac{\overline{X}^2}{\hat\sigma^2}
+\end{equation}
+
+A continuación se muestran los valores estimados y el histograma de los datos con la función de densidad calculada con los valores estimados.
+
+```{r}
+#| fig-align: center
+
+media <- mean(datos$Gamma)
+sigma2_hat <- mean(datos$Gamma^2) - media^2
+
+lambda_hat <- media/sigma2_hat
+gamma_hat <- media^2/sigma2_hat
+
+c(gamma = gamma_hat, lambda = lambda_hat)
+
+ggplot(datos)+
+  geom_histogram(aes(Gamma, y = after_stat(density)), bins = 40, color = "black", fill = "coral3", alpha = 0.7, boundary = 0)+
+  stat_function(fun = dgamma, args = list(shape = gamma_hat, rate = lambda_hat), color = "blue", linewidth = 1)+
+  labs(title = "Histograma de datos y función de densidad estimada",
+       subtitle = paste("γ =", round(gamma_hat, 3), "   λ =", round(lambda_hat, 3)),
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+```
+
+**Conclusiones.** Se obtiene $\hat\gamma \approx 1.995$ y $\hat\lambda \approx 1.550$. La densidad gamma con estos parámetros reproduce bien el histograma: asimétrico a la derecha, con moda cerca de $(\hat\gamma-1)/\hat\lambda \approx 0.64$ y una cola derecha larga. Como $\hat\gamma\approx 2$, los datos son consistentes con una gamma de forma $2$ (distribución Erlang), con tasa cercana a $1.5$.
+
+:::
+
