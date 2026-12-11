@@ -1,0 +1,459 @@
+---
+title: "Análisis estadístico del Salario y Capital Humano"
+author: "Padilla Marin Jocelyn, Carpio Gonzalez Luz Alondra y Zuñiga Santiago Zabdy Samantha"
+format: html
+editor: visual
+---
+
+```{r}
+#| warning: false
+#| message: false
+
+library(wooldridge)   # Base de datos wage1
+library(tidyverse)    # Manipulación de datos y ggplot2
+library(knitr)        # Tablas limpias
+library(kableExtra)   # Estilo de tablas
+library(corrplot)     # Mapa de calor de correlaciones
+library(multcomp)     # Prueba de Tukey con letras
+library(factoextra)   # Gráficos de PCA y Clusters
+library(scales)       # Formato de ejes 
+```
+
+# Introducción
+
+Este trabajo analiza cómo se distribuyen los salarios por hora y qué relación guardan con el capital humano y demografía de cada trabajador, se emplea la base de datos wage1 que contiene 526 observaciones.
+
+El análisis se organiza en cinco etapas:
+
+1.- Análisis exploratorio de Datos (EDA): Descripción de las variables principales, justificación del uso de logaritmo y análisis de correlaciones.
+
+2.- Estimación por intervalos: Construcción de intervalos de confianza al 95% para la media y la varianza del salario, además de comparaciones visuales por género.
+
+3.- Pruebas de Hipótesis: Evaluación de normalidad, igualdad de varianzas y contraste de medias salariales entre hombres y mujeres.
+
+4.- Análisis de Varianza (ANOVA): Comparación del ingreso promedio según el nivel educativo alcanzado y prueba post-hoc de Tukey.
+
+5.- Análisis Multivariado (PCA y Clusters): Reducción de dimensionalidad para observar el porcentaje de varianza explicada y agrupación de los trabajadores en perfiles homogéneos.
+
+```{r}
+data("wage1")
+
+# Seleccionamos las variables principales y creamos etiquetas claras
+datos <- wage1 |>
+  dplyr::select(wage, lwage, educ, exper, tenure, female, married) |>
+  dplyr::mutate(
+    Genero = factor(female, levels = c(0, 1), labels = c("Hombre", "Mujer")),
+    Estado_Civil = factor(married, levels = c(0, 1), labels = c("Soltero/a", "Casado/a")),
+    Nivel_Educ = cut(
+      educ,
+      breaks = c(-Inf, 11, 12, 15, Inf),
+      labels = c("Básica (<12)", "Preparatoria (12)", "Universidad incomp. (13-15)", "Universidad/Posg. (16+)")
+    )
+  )
+
+# Estilo uniforme para las gráficas
+tema <- theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    plot.subtitle = element_text(size = 11, color = "gray30"),
+    axis.title = element_text(face = "bold", size = 12),
+    axis.text = element_text(size = 11),
+    panel.grid.minor = element_blank(),
+    panel.background = element_rect(fill = "#FAFAFA", color = NA)
+  ) 
+```
+
+# 1. Análisis Exploratorio de Datos (EDA)
+
+```{r}
+vars_num <- datos |> dplyr::select(wage, lwage, educ, exper, tenure)
+
+resumen_eda <- data.frame(
+  Variable = c("Salario por hora (USD)", "Log-salario (lwage)", "Educación (años)",
+               "Experiencia laboral (años)", "Antigüedad en puesto (años)"),
+  Media = sapply(vars_num, mean),
+  Mediana = sapply(vars_num, median),
+  DE = sapply(vars_num, sd),
+  CV_pct = sapply(vars_num, function(x) sd(x) / mean(x) * 100),
+  Min = sapply(vars_num, min),
+  Max = sapply(vars_num, max),
+  Asimetria = sapply(vars_num, function(x) mean((x - mean(x))^3) / sd(x)^3)
+)
+
+kable(resumen_eda, digits = 2, row.names = FALSE,
+      col.names = c("Variable", "Media", "Mediana", "Desv. Est.", "CV (%)", "Mín", "Máx", "Asimetría")) |>
+  kable_styling(c("striped", "hover"), full_width = FALSE) 
+```
+
+La media es notablemente mayor que la mediana, junto con una asimetría positiva de 2.0, lo que indica que la mayoría de los trabajadores percibe salarios bajos o medios, mientras que una minoría ingresos muy altos. Al aplicar el logaritmo, la asimetría baja a 0.39, logrando una distribución mucho más simétrica y adecuada para las pruebas paramétricas.
+
+## Distribución del salario: nivel vs. logaritmo
+
+HISTOGRAMA Y DENSIDAD
+
+```{r}
+#| fig-width: 9
+#| fig-height: 4.5
+#| fig-align: "center"
+
+par(mfrow = c(1, 2))
+hist(datos$wage, freq = FALSE, col = "#A2CD5A", border = "white",
+     main = "Salario en dólares (Sesgado)", xlab = "USD / hora", ylab = "Densidad")
+lines(density(datos$wage), col = "#556B2F", lwd = 2)
+
+hist(datos$lwage, freq = FALSE, col = "#4A90E2", border = "white",
+     main = "Logaritmo del salario (Simétrico)", xlab = "log(wage)", ylab = "Densidad")
+lines(density(datos$lwage), col = "#1B4F72", lwd = 2)
+par(mfrow = c(1, 1)) 
+```
+
+GRÁFICO Q-Q (Normalidad)
+
+```{r}
+#| fig-width: 9
+#| fig-height: 4.5
+#| fig-align: "center"
+
+par(mfrow = c(1, 2))
+qqnorm(datos$wage, main = "Q-Q Plot: Salario (USD)", col = "#6E8B3D", pch = 19)
+qqline(datos$wage, col = "firebrick", lwd = 2)
+
+qqnorm(datos$lwage, main = "Q-Q Plot: Log-salario", col = "#4A90E2", pch = 19)
+qqline(datos$lwage, col = "firebrick", lwd = 2)
+par(mfrow = c(1, 1)) 
+```
+
+## Comparación visual y correlaciones
+
+SALARIO POR GÉNERO Y ESTADO CIVIL
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+#| fig-align: "center"
+
+ggplot(datos, aes(x = Genero, y = lwage, fill = Estado_Civil)) +
+  geom_boxplot(alpha = 0.75, outlier.color = "firebrick") +
+  scale_fill_manual(values = c("#4A90E2", "#F5A623")) +
+  labs(title = "Distribución del log-salario por género y estado civil",
+       x = "Género", y = "Log-salario (lwage)", fill = "Estado Civil") +
+  tema 
+```
+
+Los hombres presentan una mediana salarial superior a la de las mujeres tanto en solteros como en casados. Dentro de los hombres, se observa una ligera ventaja salarial para quienes están casados.
+
+MAPA DE CALOR DE CORRELACIONES
+
+```{r}
+#| fig-width: 6.5
+#| fig-height: 6.5
+#| fig-align: "center"
+
+matriz_cor <- cor(vars_num)
+
+corrplot(matriz_cor, method = "color", type = "upper",
+         addCoef.col = "black", number.cex = 0.85,
+         tl.col = "black", tl.srt = 35) 
+```
+
+# 2. Estimación por Intervalos
+
+## IC para la media y varianza general
+
+```{r}
+# Intervalo de confianza al 95% para la media de lwage y wage
+ic_lwage <- t.test(datos$lwage, conf.level = 0.95)$conf.int
+ic_wage  <- t.test(datos$wage, conf.level = 0.95)$conf.int
+
+# Intervalo de confianza al 95% para la varianza de lwage (distribución Ji-cuadrada)
+n <- nrow(datos)
+s2 <- var(datos$lwage)
+ic_var <- c((n - 1) * s2 / qchisq(0.975, df = n - 1),
+            (n - 1) * s2 / qchisq(0.025, df = n - 1))
+
+tabla_ic <- data.frame(
+  Parametro = c("Media del salario (USD/hora)", "Media del log-salario (lwage)", "Varianza del log-salario"),
+  Estimacion = c(mean(datos$wage), mean(datos$lwage), s2),
+  Limite_Inf = c(ic_wage[1], ic_lwage[1], ic_var[1]),
+  Limite_Sup = c(ic_wage[2], ic_lwage[2], ic_var[2])
+)
+
+kable(tabla_ic, digits = 3,
+      col.names = c("Parámetro", "Estimación puntual", "Límite Inferior (95%)", "Límite Superior (95%)")) |>
+  kable_styling(c("striped", "hover"), full_width = FALSE) 
+```
+
+Con un 95% de confianza, el salario promedio real por hora de la población trabajadora se ubica entre 5.58 y 6.21 USD
+
+## IC comparativos por género
+
+```{r}
+#| fig-width: 7.5
+#| fig-height: 4.5
+#| fig-align: "center"
+
+ic_gen <- datos |>
+  group_by(Genero) |>
+  summarise(
+    n = n(),
+    media = mean(lwage),
+    ee = sd(lwage) / sqrt(n),
+    li = media - qt(0.975, df = n - 1) * ee,
+    ls = media + qt(0.975, df = n - 1) * ee,
+    .groups = "drop"
+  )
+
+kable(ic_gen |> dplyr::select(Genero, n, media, li, ls), digits = 3,
+      col.names = c("Género", "n", "Media lwage", "Límite Inf.", "Límite Sup.")) |>
+  kable_styling(c("striped", "hover"), full_width = FALSE)
+
+ggplot(ic_gen, aes(x = Genero, y = media, color = Genero)) +
+  geom_point(size = 4) +
+  geom_errorbar(aes(ymin = li, ymax = ls), width = 0.15, linewidth = 1.1) +
+  geom_hline(yintercept = mean(datos$lwage), linetype = "dashed", color = "gray40") +
+  scale_color_manual(values = c("#1B4F72", "#D35400")) +
+  labs(title = "Intervalos de confianza al 95% del log-salario por género",
+       subtitle = "Línea punteada: promedio general (1.623)",
+       x = "Género", y = "Log-salario (lwage)") +
+  tema +
+  theme(legend.position = "none") 
+```
+
+Los rangos de los intervalos de confianza de hombres y mujeres estan completamente separados. Esta separación visual es una primera evidencia clara de una brecha salarial estadísticamente significativa.
+
+# 3. Pruebas de Hipótesis
+
+## Normalidad (Shapiro-Wilk)
+
+```{r}
+shapiro.test(datos$lwage) 
+```
+
+Ho: El log-salario sigue una distribución normal.
+
+H1: El log-salario no sigue una distribución normal.
+
+Aunque el p-value es menor a 0.05, por el Teorema Central del Límite (n=526) la distribución de las medias muestrales es normal y las pruebas t y ANOVA son plenamente válidas.
+
+## Igualdad de Varianzas (Prueba F)
+
+```{r}
+var.test(lwage ~ Genero, data = datos) 
+```
+
+Ho: varianzas iguales
+
+H1: varianzas distintas
+
+El cociente de varianzas es F = 1.449 con un p-value = 0.002 \< 0.05. La hipótesis se rechaza, las varianzas son distintas; por lo que la dispersión salarial de los hombres es significativamente mayor que la de las mujeres.
+
+Implementamos la prueba t de Welch que no asume igualdad de varianzas para comparar sus medias.
+
+```{r}
+t.test(lwage ~ Genero, data = datos, alternative = "two.sided") 
+```
+
+Ho: El promedio del salario para hombres y mujeres es igual.
+
+H1: El promedio del salario para hombres y mujeres no es igual.
+
+Se rechaza la hipótesis nula, existe evidencia estadística contundente de que el log-salario promedio de los hombres, es significativamente mayor que el de las mujeres, con una diferencia de 0.397 unidades logarítmicas.
+
+# 4. Análisis de Varianza (ANOVA): Salario por Nivel Educativo
+
+Para comparar más de dos grupos, clasificamos a los trabajadores en cuatro niveles educativos y evaluamos si el ingreso promedio cambia significativamente entre ellos.
+
+## Tabla ANOVA y Estadístico F
+
+```{r}
+modelo_aov <- aov(lwage ~ Nivel_Educ, data = datos)
+summary(modelo_aov)
+
+# Porcentaje de varianza explicada (R²)
+ss <- summary(modelo_aov)[[1]]$"Sum Sq"
+r2_aov <- ss[1] / sum(ss) * 100
+cat("Porcentaje de variación salarial explicado por el nivel educativo (R²):", round(r2_aov, 2), "%\n") 
+```
+
+Ho: El log-salario promedio es igual en los cuatro niveles educativos.
+
+H1: Al menos un nivel educativo presenta un log-salario promedio distinto.
+
+Se rechaza la hipótesis nula, F = 47.62 lo que indica que la dispersión salarial entre categorías educativas es más de 47 veces mayor que la dispersión dentro de cada grupo. Existe evidencia estadística sólida de que el ingreso promedio cambia según el nivel de estudios. El coeficiente de determinación (R\^2) muestra que la escolaridad explica un 21.49% de la variabilidad salarial.
+
+## Prueba de Tukey y gráfica
+
+```{r}
+#| fig-width: 8.5
+#| fig-height: 5.5
+#| fig-align: "center"
+
+tukey_educ <- glht(modelo_aov, linfct = mcp(Nivel_Educ = "Tukey"))
+summary(tukey_educ)   # <-- Esto imprime las diferencias y los p-valores
+
+letras_tukey <- cld(tukey_educ)
+
+df_letras <- data.frame(
+  Nivel_Educ = factor(names(letras_tukey$mcletters$Letters), levels = levels(datos$Nivel_Educ)),
+  letra = letras_tukey$mcletters$Letters
+)
+
+pos_y <- datos |>
+  group_by(Nivel_Educ) |>
+  summarise(y_pos = quantile(lwage, 0.75) + 0.12, media = mean(lwage), .groups = "drop") |>
+  left_join(df_letras, by = "Nivel_Educ")
+
+ggplot(datos, aes(x = Nivel_Educ, y = lwage, fill = Nivel_Educ)) +
+  geom_boxplot(alpha = 0.65, show.legend = FALSE, outlier.color = "firebrick") +
+  geom_point(data = pos_y, aes(x = Nivel_Educ, y = media), color = "black", size = 3) +
+  geom_label(data = pos_y, aes(x = Nivel_Educ, y = y_pos, label = letra),
+             fill = "white", fontface = "bold", size = 4.5) +
+  scale_fill_brewer(palette = "Set2") +
+  scale_x_discrete(labels = c(
+    "Básica\n(<12 años)",
+    "Preparatoria\n(12 años)",
+    "Univ. incompleta\n(13-15 años)",
+    "Univ. / Posgrado\n(16+ años)"
+  )) +
+  labs(title = "Log-salario por nivel educativo (Grupos de Tukey)",
+       subtitle = "Letras distintas indican diferencias estadísticamente significativas (p < 0.05)",
+       x = "Nivel Educativo", y = "Log-salario (lwage)") +
+  tema 
+```
+
+La prueba post-hoc de Tukey permite identificar entre qué pares específicos de niveles educativos existen diferencias significativas.
+
+Educación Básica: registra el ingreso promedio más bajo y difiere significativamente de todos los niveles superiores.
+
+Preparatoria y Universidad incompleta: no muestran una diferencia estadísticamente significativa entre sí.
+
+Universidad/Posgrado: se distingue significativamente de todos los grupos anteriores.
+
+# 5. Análisis Multivariado: PCA (%) Y Clusters (%)
+
+En esta sección se analizan de forma conjunta las cuatro variables cuantitativas principales: wage, educ, exper y tenure. Como están medidas en unidades distintas (dólares y años), es necesario estandarizarlas (scale.=TRUE) para que ninguna domine por su escala.
+
+## Análisis de componentes principales (PCA)
+
+Varianza explicada (%) y Scree Plot
+
+```{r}
+#| fig-width: 7
+#| fig-height: 4.5
+#| fig-align: "center"
+
+datos_pca <- datos |> dplyr::select(wage, educ, exper, tenure)
+pca_res <- prcomp(datos_pca, center = TRUE, scale. = TRUE)
+
+eig_tabla <- get_eigenvalue(pca_res) |>
+  as.data.frame() |>
+  dplyr::mutate(Componente = paste0("PC", 1:4)) |>
+  dplyr::select(Componente, eigenvalue, variance.percent, cumulative.variance.percent)
+
+kable(eig_tabla, digits = 2, row.names = FALSE,
+      col.names = c("Componente", "Eigenvalor", "% Varianza", "% Varianza Acumulada")) |>
+  kable_styling(c("striped", "hover"), full_width = FALSE)
+
+fviz_eig(pca_res, addlabels = TRUE, barfill = "#4A90E2", barcolor = "#1B4F72",
+         main = "Scree Plot: Porcentaje de varianza por componente")
+```
+
+De acuerdo con el criterio de kaiser (eigenvalores mayores a 1), los dos primeros componentes principales concentran de manera conjunta el 78.03% de la variabilidad total de las cuatro variables analizadas.
+
+## Cargas (Loadings) y Biplot
+
+```{r}
+#| fig-width: 8.5
+#| fig-height: 6
+#| fig-align: "center"
+
+kable(round(pca_res$rotation, 3), caption = "Correlación / Peso de cada variable en los componentes") |>
+  kable_styling(c("striped", "hover"), full_width = FALSE)
+
+fviz_pca_biplot(pca_res,
+                geom.ind = "point",
+                habillage = datos$Genero,
+                palette = c("#1B4F72", "#D35400"),
+                addEllipses = TRUE,
+                col.var = "black",
+                repel = TRUE,
+                title = "Biplot PCA: Perfil laboral y salarial por género") 
+```
+
+A partir de la matriz de pesos (loadings) y del Biplot, los dos primeros ejes resumen el perfil laboral de los trabajadores de la siguiente manera:
+
+PC1 (41.67% - Trayectoria y permanencia laboral): Está impulsado positivamente por la antiguedad, la experiencia laboral y, en menor medida, el salario, la educación tiene un peso prácticamente nulo. Por lo tanto, los trabajadores ubicados hacia la derecha del plano son aquellos con mayor recorrido laboral y estabilidad en sus empresas.
+
+PC2 (36.36% - Capital educativo vs. experiencia acumulada): Contrasta la educación y el salario, frente a la experiencia. En el Biplot, los trabajadores situados en la parte inferior destacan por su mayor escolaridad y mejores salarios, mientras que aquellos en la parte superior corresponden a perfiles con mayor experiencia laboral pero menor formación académica.
+
+Asimismo, las elipses muestran que los hombres tienden a desplazarse ligeramente más hacia las zonas de mayor salario y antiguedad que las mujeres.
+
+## Análisis de clusters (K-means)
+
+Agrupamos a los 526 trabajadores en K=3 perfiles utilizando K-means sobre las variables estandarizadas.
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5.5
+#| fig-align: "center"
+
+set.seed(123)
+datos_scaled <- scale(datos_pca)
+km3 <- kmeans(datos_scaled, centers = 3, nstart = 25)
+
+datos$Cluster <- factor(km3$cluster,
+                        labels = c("Cluster 1", "Cluster 2", "Cluster 3"))
+
+fviz_cluster(km3, data = datos_scaled,
+             geom = "point",
+             palette = "jco",
+             ellipse.type = "convex",
+             ggtheme = theme_bw(),
+             main = "Segmentación de trabajadores (K-means, K = 3)")  
+```
+
+Cluster 3 (Gris): Trabajadores con poca trayectoria/antiguedad.
+
+Cluster 2 (Amarillo): Trabajadores con mucha experiencia pero poca escolaridad.
+
+Cluster 1 (Azul): Trabajadores con alta escolaridad, antiguedad y los salarios más altos
+
+PROPORCIÓN (%) Y PERFIL DE CADA GRUPO
+
+```{r}
+perfil_clusters <- datos |>
+  group_by(Cluster) |>
+  summarise(
+    Trabajadores = n(),
+    Porcentaje_pct = n() / nrow(datos) * 100,
+    Salario_USD = mean(wage),
+    Educacion_anios = mean(educ),
+    Experiencia_anios = mean(exper),
+    Antiguedad_anios = mean(tenure),
+    Mujeres_pct = mean(female) * 100,
+    .groups = "drop"
+  )
+
+kable(perfil_clusters, digits = 1,
+      col.names = c("Grupo", "n", "% del Total", "Salario Prom. ($)",
+                    "Educación (años)", "Experiencia (años)", "Antigüedad (años)", "% Mujeres")) |>
+  kable_styling(c("striped", "hover"), full_width = FALSE)  
+```
+
+El algoritmo K-means segmenta a los 526 trabajadores en tres perfiles socioeconómicos claramente diferenciados sobre los ejes principales:
+
+Cluster 1 - Profesionistas consolidados de altos ingresos (11.2% de total, n = 59): Representa al grupo más reducido, mejor remunerado y una baja participación femenina.
+
+Cluster 2 - Trabajadores veteranos de baja escolaridad (24.9% del total, n = 131): Cuentan con la mayor experiencia acumulada y una antiguedad intermedia, pero con el menor nivel educativo y el salario promedio más bajo.
+
+Cluster 3 - Trabajadores jóvenes / etapa inicial (63.9% del total, n = 336): Tienen escolaridad media, pero poca experiencia laboral y muy baja antiguedad en su puesto; concentran la mayor proporción de mujeres.
+
+# Conclusiones
+
+1.  **Distribución del ingreso (EDA):** El salario por hora presenta una marcada asimetría positiva (2.00), con una media de 5.90 USD frente a una mediana de 4.65 USD; la transformación logarítmica (lwage, asimetría = 0.39) estabiliza la distribución para aplicar pruebas paramétricas.
+
+2.  **Brecha salarial por género (Intervalos y Prueba t):** Los intervalos de confianza al 95% de hombres y mujeres no se traslapan. La prueba t de Welch (t = 9.293, p \< 0.0001) confirma que los hombres perciben un salario promedio significativamente mayor, además de presentar mayor dispersión salarial (F = 1.449, p = 0.002).
+
+3.  **Impacto del nivel educativo (ANOVA y Tukey):** La escolaridad explica el 21.49% de la variabilidad salarial (F = 47.62, p \< 0.0001). De acuerdo con Tukey, concluir estudios universitarios o de posgrado marca un salto salarial significativo frente a todos los niveles previos, mientras que la universidad incompleta no difiere estadísticamente de la preparatoria (p = 0.160).
+
+4.  **Perfiles laborales (PCA y Clusters):** Dos componentes principales resumen el 78.03% de la información total, separando la trayectoria/antigüedad (PC1) del contraste entre escolaridad y experiencia (PC2). El análisis de clusters revela que solo el 11.2% de los trabajadores alcanza el perfil consolidado de altos ingresos (13.8 USD/hora), mientras que el 63.9% corresponde a trabajadores con poca antigüedad y salarios cercanos a 5.0 USD/hora.
